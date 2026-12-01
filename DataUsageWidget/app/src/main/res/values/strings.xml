@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">데이터 사용량 위젯</string>
+    <string name="widget_description">매월 1일 기준 남은 모바일 데이터(6,000 MB)를 배터리 모양 게이지로 표시합니다.</string>
+</resources>
