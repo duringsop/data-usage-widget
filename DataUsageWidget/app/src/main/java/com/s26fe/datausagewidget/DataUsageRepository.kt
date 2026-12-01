@@ -18,14 +18,22 @@ data class DataUsageSnapshot(
     val remainingMb: Long,
     val remainingPercent: Int,
     val isWarning: Boolean,
+    val isCritical: Boolean,
     val updatedAt: String
 )
 
 object DataUsageRepository {
-    // 월 제공량: 6 GB (Android 설정 10진법 기준 6,000 MB / 1024 기준은 6144L로 변경 가능)
+    // 월 제공량: 6 GB (6,000 MB 기준 / 1024 기준은 6144L로 변경 가능)
     const val MONTHLY_LIMIT_MB: Long = 6_000L
     private const val BYTES_PER_MB: Double = 1_000_000.0
     const val WARNING_REMAINING_PERCENT: Int = 20
+    const val CRITICAL_REMAINING_PERCENT: Int = 5
+
+    @Volatile
+    var showUpdatedBannerUntilMillis: Long = 0L
+
+    fun shouldShowUpdatedBanner(): Boolean =
+        System.currentTimeMillis() < showUpdatedBannerUntilMillis
 
     fun hasUsageStatsPermission(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
@@ -56,6 +64,7 @@ object DataUsageRepository {
                 remainingMb = MONTHLY_LIMIT_MB,
                 remainingPercent = 100,
                 isWarning = false,
+                isCritical = false,
                 updatedAt = nowTimeText
             )
         }
@@ -94,6 +103,7 @@ object DataUsageRepository {
             remainingMb = remainingMb,
             remainingPercent = remainingPercent,
             isWarning = remainingPercent <= WARNING_REMAINING_PERCENT,
+            isCritical = remainingPercent < CRITICAL_REMAINING_PERCENT,
             updatedAt = nowTimeText
         )
     }

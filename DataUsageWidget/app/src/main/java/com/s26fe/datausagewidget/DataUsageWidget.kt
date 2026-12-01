@@ -38,12 +38,14 @@ class DataUsageWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snapshot = DataUsageRepository.queryCurrentMonthUsage(context)
         val gaugeBitmap = WidgetBarRenderer.renderGaugeBitmap(context, snapshot)
+        val showUpdatedBanner = DataUsageRepository.shouldShowUpdatedBanner()
 
         provideContent {
             WidgetContent(
                 context = context,
                 snapshot = snapshot,
-                gaugeBitmap = gaugeBitmap
+                gaugeBitmap = gaugeBitmap,
+                showUpdatedBanner = showUpdatedBanner
             )
         }
     }
@@ -52,7 +54,8 @@ class DataUsageWidget : GlanceAppWidget() {
     private fun WidgetContent(
         context: Context,
         snapshot: DataUsageSnapshot,
-        gaugeBitmap: android.graphics.Bitmap
+        gaugeBitmap: android.graphics.Bitmap,
+        showUpdatedBanner: Boolean
     ) {
         val nf = NumberFormat.getNumberInstance(Locale.KOREA)
         val clickAction = if (snapshot.hasPermission) {
@@ -64,12 +67,13 @@ class DataUsageWidget : GlanceAppWidget() {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(Color(0xE0181C20))
-                .cornerRadius(24.dp)
+                .background(Color(0xE0181E26))
+                .cornerRadius(28.dp)
                 .clickable(clickAction)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // 상단 행: 남은 데이터 (N월) | 사용 OOO MB (중복 시계 제거, 16sp Bold)
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -77,35 +81,86 @@ class DataUsageWidget : GlanceAppWidget() {
                 Text(
                     text = "남은 데이터 (${snapshot.monthNumber}월)",
                     style = TextStyle(
-                        color = ColorProvider(Color(0xF0FFFFFF)),
-                        fontSize = 12.sp,
+                        color = ColorProvider(Color(0xFFFFFFFF)),
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                 )
                 Spacer(modifier = GlanceModifier.defaultWeight())
                 Text(
                     text = if (snapshot.hasPermission) {
-                        "사용 ${nf.format(snapshot.usedMb)} MB · ${snapshot.updatedAt}"
+                        "사용 ${nf.format(snapshot.usedMb)} MB"
                     } else {
                         "권한 필요"
                     },
                     style = TextStyle(
-                        color = ColorProvider(Color(0xB3FFFFFF)),
-                        fontSize = 12.sp
+                        color = ColorProvider(Color(0xEBFFFFFF)),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 )
             }
 
-            Spacer(modifier = GlanceModifier.height(8.dp))
+            Spacer(modifier = GlanceModifier.height(12.dp))
 
+            // 중앙: 68dp 큰 게이지 막대
             Image(
                 provider = ImageProvider(gaugeBitmap),
                 contentDescription = "남은 모바일 데이터 게이지",
                 contentScale = ContentScale.FillBounds,
                 modifier = GlanceModifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(68.dp)
             )
+
+            Spacer(modifier = GlanceModifier.height(12.dp))
+
+            // 하단 행: 갱신 직후 2.5초 문구 OR 일반 상태(단일 시계 표시)
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (showUpdatedBanner && snapshot.hasPermission) {
+                    Text(
+                        text = "데이터 사용량이 갱신 되었습니다",
+                        style = TextStyle(
+                            color = ColorProvider(Color(0xFF4ADE80)),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                } else {
+                    val leftText = when {
+                        !snapshot.hasPermission -> "위젯을 눌러 권한을 허용하세요"
+                        snapshot.isCritical -> "잔여 5% 미만 · 데이터 주의"
+                        else -> "월 6,000 MB · 터치하여 갱신"
+                    }
+                    val leftColor = if (snapshot.hasPermission && snapshot.isCritical) {
+                        Color(0xFFF87171)
+                    } else {
+                        Color(0xA6FFFFFF)
+                    }
+                    Text(
+                        text = leftText,
+                        style = TextStyle(
+                            color = ColorProvider(leftColor),
+                            fontSize = 13.sp,
+                            fontWeight = if (snapshot.isCritical) FontWeight.Bold else FontWeight.Medium
+                        )
+                    )
+                    Spacer(modifier = GlanceModifier.defaultWeight())
+                    if (snapshot.hasPermission) {
+                        Text(
+                            text = "${snapshot.updatedAt} 갱신",
+                            style = TextStyle(
+                                color = ColorProvider(Color(0xCCFFFFFF)),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        )
+                    }
+                }
+            }
         }
     }
 }

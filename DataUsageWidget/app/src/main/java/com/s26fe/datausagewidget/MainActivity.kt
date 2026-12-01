@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -85,7 +84,7 @@ class MainActivity : ComponentActivity() {
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "매월 1일 초기화 · 월 6,000 MB 기준 · 20:00~06:30 자동 갱신 중지",
+                    text = "매월 1일 자동 초기화 · 월 6,000 MB · 20:00~06:30 자동 갱신 중지",
                     color = Color(0xFFA0AEB8),
                     fontSize = 13.sp
                 )
@@ -143,11 +142,12 @@ class MainActivity : ComponentActivity() {
                     Button(
                         onClick = {
                             scope.launch {
+                                DataUsageRepository.showUpdatedBannerUntilMillis = System.currentTimeMillis() + 2_500L
                                 DataUsageWidget().updateAll(this@MainActivity)
                                 refreshTrigger.value++
                                 Toast.makeText(
                                     this@MainActivity,
-                                    "데이터 사용량을 갱신하였습니다",
+                                    "데이터 사용량이 갱신 되었습니다",
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -157,6 +157,24 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Text("지금 위젯 갱신하기", fontWeight = FontWeight.Bold)
                     }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            startActivity(Intent(Settings.ACTION_DATA_USAGE_SETTINGS))
+                        } catch (_: Exception) {
+                            startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text(
+                        text = "(권장) 5.7 GB 자동 차단(데이터 한도) 설정 열기",
+                        color = Color(0xFFD0D8DE)
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))

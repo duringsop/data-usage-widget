@@ -14,15 +14,15 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * 줄어드는 잔여량 그래프(초록 / 잔여 20% 이하 빨강) + A 스타일 다크 캡슐 + 큰 굵은 글씨를
- * 고해상도 Bitmap으로 렌더링해 One UI 위젯에서 선명하게 표시합니다.
+ * 4x2 위젯에 맞춘 68dp 높이의 줄어드는 잔여량 게이지 + 24sp 굵은 중앙 글씨를
+ * 고해상도 Bitmap으로 렌더링합니다.
  */
 object WidgetBarRenderer {
 
     fun renderGaugeBitmap(context: Context, snapshot: DataUsageSnapshot): Bitmap {
         val density = context.resources.displayMetrics.density
         val widthPx = (320 * density).toInt().coerceAtLeast(640)
-        val heightPx = (52 * density).toInt().coerceAtLeast(104)
+        val heightPx = (68 * density).toInt().coerceAtLeast(136)
 
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -30,7 +30,7 @@ object WidgetBarRenderer {
         val rect = RectF(0f, 0f, widthPx.toFloat(), heightPx.toFloat())
         val radius = heightPx / 2f
 
-        // 1. 트랙 배경 (어두운 둥근 막대)
+        // 1. 트랙 배경
         val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#2B3330")
             style = Paint.Style.FILL
@@ -62,7 +62,7 @@ object WidgetBarRenderer {
             canvas.restore()
         }
 
-        // 3. 중앙 텍스트 문자열
+        // 3. 중앙 텍스트 (24sp Bold)
         val nf = NumberFormat.getNumberInstance(Locale.KOREA)
         val label = if (snapshot.hasPermission) {
             "${snapshot.remainingPercent}% · ${nf.format(snapshot.remainingMb)} MB"
@@ -72,7 +72,7 @@ object WidgetBarRenderer {
 
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textSize = 19f * density
+            textSize = 24f * density
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
@@ -81,22 +81,22 @@ object WidgetBarRenderer {
         val fm = textPaint.fontMetrics
         val textHeight = fm.descent - fm.ascent
 
-        // 4. A 스타일 반투명 다크 캡슐 배지
-        val pillPadH = 16f * density
-        val pillPadV = 6f * density
+        // 4. A 스타일 다크 캡슐 배지
+        val pillPadH = 20f * density
+        val pillPadV = 8f * density
         val pillHalfW = (textWidth / 2f) + pillPadH
         val pillHalfH = (textHeight / 2f) + pillPadV
         val cx = widthPx / 2f
         val cy = heightPx / 2f
 
         val pillRect = RectF(
-            (cx - pillHalfW).coerceAtLeast(4f * density),
-            (cy - pillHalfH).coerceAtLeast(4f * density),
-            (cx + pillHalfW).coerceAtMost(widthPx - 4f * density),
-            (cy + pillHalfH).coerceAtMost(heightPx - 4f * density)
+            (cx - pillHalfW).coerceAtLeast(6f * density),
+            (cy - pillHalfH).coerceAtLeast(6f * density),
+            (cx + pillHalfW).coerceAtMost(widthPx - 6f * density),
+            (cy + pillHalfH).coerceAtMost(heightPx - 6f * density)
         )
         val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#BD0C120F") // rgba(12, 18, 15, 0.74)
+            color = Color.parseColor("#C20C120F")
             style = Paint.Style.FILL
         }
         canvas.drawRoundRect(pillRect, pillRect.height() / 2f, pillRect.height() / 2f, pillPaint)
